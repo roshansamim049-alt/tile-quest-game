@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10152b">
+<title>PuzzleX — Sliding Puzzle Game</title>
+<style>
+:root{--bg:#10152b;--panel:#1b2342;--panel2:#222d52;--ink:#f7f8ff;--muted:#aab4d5;--accent:#8b7cff;--accent2:#43dfbd;--tile:#f5f4ff;--tileInk:#22264a;--danger:#ff7e9c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 20% 0%,#293466 0,transparent 42%),linear-gradient(145deg,#10152b,#141a35 65%,#10152b);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:22px 14px 34px}
+.app{width:min(100%,560px)}header{text-align:center;margin:8px 0 20px}.logo{display:inline-flex;align-items:center;gap:9px;font-weight:900;letter-spacing:.08em;font-size:13px;color:var(--accent2)}.logo-mark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#43dfbd,#8b7cff);display:grid;place-items:center;color:white;font-size:17px;font-weight:1000;box-shadow:0 5px 20px #7066ff55}h1{font-size:clamp(30px,7vw,43px);margin:10px 0 5px;letter-spacing:-.04em}header p{margin:0;color:var(--muted);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.stat{background:#ffffff0b;border:1px solid #ffffff14;border-radius:16px;padding:12px 8px;text-align:center}.stat small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:800}.stat strong{display:block;font-size:22px;margin-top:3px;font-variant-numeric:tabular-nums}
+.panel{background:linear-gradient(160deg,#20294b,#19213f);border:1px solid #ffffff18;border-radius:24px;padding:16px;box-shadow:0 20px 55px #05091b66}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.toolbar label{font-size:12px;color:var(--muted);font-weight:700}.toolbar select{background:#111832;color:var(--ink);border:1px solid #ffffff25;border-radius:10px;padding:9px 11px;font:inherit;font-size:13px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;aspect-ratio:1;background:#10172f;padding:9px;border-radius:18px;touch-action:manipulation}
+.tile{border:0;border-radius:13px;background:linear-gradient(145deg,#fff,#dcdcff);color:var(--tileInk);font-size:clamp(22px,7vw,34px);font-weight:900;box-shadow:0 4px 0 #b4b4d4,0 7px 13px #080d2266;cursor:pointer;transition:transform .12s,filter .12s;display:grid;place-items:center;user-select:none;-webkit-tap-highlight-color:transparent}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #b4b4d4}.tile.empty{background:#ffffff08;border:2px dashed #ffffff20;box-shadow:none;cursor:default}.tile:not(.empty):focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:14px}.btn{border:1px solid #ffffff1c;border-radius:13px;padding:12px 8px;background:#ffffff0b;color:var(--ink);font-weight:800;font-size:13px;cursor:pointer}.btn.primary{background:linear-gradient(135deg,var(--accent),#6b62e8);border:0;box-shadow:0 7px 18px #7468ff40}.btn:active{transform:scale(.98)}
+.message{min-height:24px;text-align:center;color:var(--accent2);font-weight:800;font-size:13px;margin:13px 0 0}.help{color:var(--muted);font-size:12px;line-height:1.55;text-align:center;margin:12px 8px 0}
+.ad-slot{margin:16px 0 0;border:1px dashed #ffffff2b;border-radius:15px;min-height:66px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:#8390b8;font-size:11px;letter-spacing:.04em}
+footer{text-align:center;color:#7f8aaf;font-size:11px;margin:18px 0 0}
+.overlay{position:fixed;inset:0;background:#080c1dd9;display:none;place-items:center;padding:20px;z-index:5}.overlay.show{display:grid}.modal{width:min(100%,360px);background:#20294b;border:1px solid #ffffff25;border-radius:22px;padding:25px;text-align:center;box-shadow:0 25px 80px #0009}.trophy{font-size:48px}.modal h2{margin:8px 0}.modal p{color:var(--muted);font-size:14px;line-height:1.5}
+@media(min-width:520px){.panel{padding:20px}.board{gap:10px;padding:11px}.tile{border-radius:16px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+  <div class="logo"><span class="logo-mark">X</span> PUZZLEX</div>
+  <h1>Slide. Solve. Shine.</h1>
+  <p>A little puzzle. A big brain workout.</p>
+</header>
+<section class="stats" aria-label="Game statistics">
+  <div class="stat"><small>Moves</small><strong id="moves">0</strong></div>
+  <div class="stat"><small>Time</small><strong id="time">00:00</strong></div>
+  <div class="stat"><small>Best</small><strong id="best">—</strong></div>
+</section>
+<section class="panel">
+  <div class="toolbar">
+    <label for="difficulty">PUZZLE SIZE</label>
+    <select id="difficulty" aria-label="Puzzle size">
+      <option value="3">Easy · 3 × 3</option>
+      <option value="4" selected>Classic · 4 × 4</option>
+    </select>
+  </div>
+  <div id="board" class="board" aria-label="Sliding puzzle board"></div>
+  <div class="actions">
+    <button class="btn primary" id="newGame">↻ New Game</button>
+    <button class="btn" id="hint">✦ Hint</button>
+    <button class="btn" id="sound" aria-pressed="false">♫ Sound: Off</button>
+  </div>
+  <div class="message" id="message" role="status">Tap a tile next to the empty space to slide it.</div>
+  <p class="help">Arrange the numbers in order, with the empty space at the end. You can also use your keyboard arrow keys.</p>
+</section>
+<div class="ad-slot" id="ad-slot">ADVERTISEMENT SPACE · Ads appear here after your ad account is approved</div>
+<footer>PuzzleX · Challenge your mind</footer>
+</main>
+<div class="overlay" id="winOverlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div class="modal"><div class="trophy">🏆</div><h2 id="winTitle">Puzzle solved!</h2><p id="winText">Brilliant work!</p><button class="btn primary" id="playAgain">Play Again</button></div>
+</div>
+<script>
+(() => {
+  const boardEl=document.getElementById('board'), movesEl=document.getElementById('moves'), timeEl=document.getElementById('time'), bestEl=document.getElementById('best'), messageEl=document.getElementById('message');
+  const difficulty=document.getElementById('difficulty'), overlay=document.getElementById('winOverlay');
+  let size=4, tiles=[], moves=0, seconds=0, timer=null, started=false, soundOn=false, audioCtx=null;
+  const key=()=>`tilequest_best_${size}`;
+  const solved=()=>Array.from({length:size*size},(_,i)=>(i+1)%(size*size));
+  const isSolved=()=>tiles.every((v,i)=>v===((i+1)%(size*size)));
+  const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  function updateStats(){movesEl.textContent=moves;timeEl.textContent=fmt(seconds);const b=localStorage.getItem(key());bestEl.textContent=b?b+' moves':'—';}
+  function startClock(){if(timer)return;timer=setInterval(()=>{seconds++;timeEl.textContent=fmt(seconds)},1000)}
+  function beep(freq=420){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(.055,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.09);o.start();o.stop(audioCtx.currentTime+.1)}catch(e){}}
+  function neighbors(i){const r=Math.floor(i/size),c=i%size;return [r>0?i-size:-1,r<size-1?i+size:-1,c>0?i-1:-1,c<size-1?i+1:-1].filter(x=>x>=0)}
+  function render(){
+    boardEl.style.gridTemplateColumns=`repeat(${size},1fr)`;boardEl.innerHTML='';
+    tiles.forEach((v,i)=>{const b=document.createElement('button');b.className='tile'+(v===0?' empty':'');b.textContent=v||'';b.setAttribute('aria-label',v?`Tile ${v}`:'Empty space');b.disabled=v===0;b.addEventListener('click',()=>move(i));boardEl.appendChild(b)});
+  }
+  function move(i){
+    const empty=tiles.indexOf(0);if(!neighbors(empty).includes(i))return;
+    if(!started){started=true;startClock()}[tiles[empty],tiles[i]]=[tiles[i],tiles[empty]];moves++;beep(500);render();updateStats();
+    if(isSolved())win();
+  }
+  function shuffle(){
+    tiles=solved();let previous=-1;
+    for(let n=0;n<Math.max(100,size*size*35);n++){const e=tiles.indexOf(0),opts=neighbors(e).filter(x=>x!==previous),pick=opts[Math.floor(Math.random()*opts.length)];[tiles[e],tiles[pick]]=[tiles[pick],tiles[e]];previous=e}
+    if(isSolved())shuffle();moves=0;seconds=0;started=false;clearInterval(timer);timer=null;overlay.classList.remove('show');messageEl.textContent='Tap a tile next to the empty space to slide it.';render();updateStats();
+  }
+  function win(){
+    clearInterval(timer);timer=null;const old=Number(localStorage.getItem(key())||Infinity);if(moves<old)localStorage.setItem(key(),moves);updateStats();beep(760);
+    document.getElementById('winText').textContent=`Solved in ${moves} moves and ${fmt(seconds)}. ${moves<=old?'That is your new best!':'Great job!'}`;overlay.classList.add('show');
+  }
+  function hint(){
+    const e=tiles.indexOf(0),opts=neighbors(e);let choice=opts.find(i=>tiles[i]===e+1);
+    if(choice===undefined)choice=opts.find(i=>tiles[i]!==0);
+    if(choice!==undefined){messageEl.textContent=`Try moving tile ${tiles[choice]}.`;beep(620)}
+  }
+  document.getElementById('newGame').addEventListener('click',shuffle);
+  document.getElementById('playAgain').addEventListener('click',shuffle);
+  document.getElementById('hint').addEventListener('click',hint);
+  document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent=`♫ Sound: ${soundOn?'On':'Off'}`;e.currentTarget.setAttribute('aria-pressed',String(soundOn));beep()});
+  difficulty.addEventListener('change',()=>{size=Number(difficulty.value);shuffle()});
+  document.addEventListener('keydown',e=>{const map={ArrowUp:size,ArrowDown:-size,ArrowLeft:1,ArrowRight:-1};if(!(e.key in map))return;e.preventDefault();const empty=tiles.indexOf(0),target=empty+map[e.key];if(target>=0&&target<tiles.length&&neighbors(empty).includes(target))move(target)});
+  shuffle();
+})();
+</script>
+</body>
+</html>
